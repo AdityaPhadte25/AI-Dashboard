@@ -5,9 +5,10 @@ import Message from "./Message";
 
 interface Props {
   setHistory: (fn: any) => void;
+  setOpen: (val: boolean) => void;
 }
 
-export default function ChatBox({ setHistory }: Props) {
+export default function ChatBox({ setHistory, setOpen }: Props) {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<
     { role: "user" | "ai"; content: string }[]
@@ -15,46 +16,58 @@ export default function ChatBox({ setHistory }: Props) {
   const [loading, setLoading] = useState(false);
 
   const sendMessage = async () => {
-  if (!input) return;
+    if (!input) return;
 
-  const userMessage = { role: "user" as const, content: input };
-  setMessages((prev) => [...prev, userMessage]);
-  setHistory((prev: string[]) => [...prev, input]);
+    const userMessage = { role: "user" as const, content: input };
+    setMessages((prev) => [...prev, userMessage]);
+    setHistory((prev: string[]) => [...prev, input]);
 
-  setLoading(true);
+    setLoading(true);
 
-  try {
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ message: input }),
-    });
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message: input }),
+      });
 
-    const data = await res.json();
+      const data = await res.json();
 
-    const aiResponse = {
-      role: "ai" as const,
-      content: data.reply,
-    };
+      const aiResponse = {
+        role: "ai" as const,
+        content: data.reply,
+      };
 
-    setMessages((prev) => [...prev, aiResponse]);
-  } catch (err) {
-    console.error(err);
-  } finally {
-    setLoading(false);
-    setInput("");
-  }
-};
+      setMessages((prev) => [...prev, aiResponse]);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+      setInput("");
+    }
+  };
 
   return (
-    <div className="flex flex-col flex-1 p-6">
-      <h1 className="text-2xl font-bold mb-4 text-black">
-        AI Assistant
+    <div className="flex flex-col flex-1 h-full">
+
+      <div className="flex items-center justify-between p-4 bg-white border-b md:hidden">
+        <button
+          onClick={() => setOpen(true)}
+          className="text-black font-bold"
+        >
+          ☰
+        </button>
+        <h1 className="font-bold text-black">AI Assistant</h1>
+        <div />
+      </div>
+
+      <h1 className="hidden md:block text-2xl font-bold p-6 text-black">
+        AI Content Assistant
       </h1>
 
-      <div className="flex-1 space-y-3 overflow-y-auto mb-4">
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {messages.map((msg, i) => (
           <Message key={i} {...msg} />
         ))}
@@ -63,7 +76,7 @@ export default function ChatBox({ setHistory }: Props) {
         )}
       </div>
 
-      <div className="flex gap-2">
+      <div className="p-4 border-t bg-white flex gap-2">
         <input
           className="flex-1 border rounded p-2 text-black"
           value={input}
