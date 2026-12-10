@@ -1,8 +1,16 @@
+
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
     const { message } = await req.json();
+
+    if (!message || !message.trim()) {
+      return NextResponse.json(
+        { error: "Message cannot be empty" },
+        { status: 400 }
+      );
+    }
 
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
@@ -13,13 +21,15 @@ export async function POST(req: Request) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "llama-3.1-8b-instant",
+          model: "openai/gpt-oss-120b",
           messages: [
             {
               role: "user",
               content: message,
             },
           ],
+          temperature: 0.7,
+          max_tokens: 1024,
         }),
       }
     );
@@ -28,13 +38,34 @@ export async function POST(req: Request) {
 
     console.log("GROQ RESPONSE:", data);
 
+    // Handle Groq API errors
+    if (!response.ok) {
+      return NextResponse.json(
+        {
+          error: data.error?.message || "Groq API request failed",
+        },
+        { status: response.status }
+      );
+    }
+
+    const aiReply = data.choices?.[0]?.message?.content;
+
+    if (!aiReply) {
+      return NextResponse.json(
+        { error: "Groq returned an empty response" },
+        { status: 502 }
+      );
+    }
+
     return NextResponse.json({
-      reply: data.choices?.[0]?.message?.content || "No response",
+      reply: aiReply,
     });
+
   } catch (error) {
-    console.error(error);
+    console.error("SERVER ERROR:", error);
+
     return NextResponse.json(
-      { reply: "Server error occurred" },
+      { error: "Server error occurred" },
       { status: 500 }
     );
   }
