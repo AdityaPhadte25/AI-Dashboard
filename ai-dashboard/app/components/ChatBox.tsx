@@ -35,6 +35,10 @@ export default function ChatBox({ setHistory, setOpen }: Props) {
 
       const data = await res.json();
 
+      if (!res.ok) {
+        throw new Error(data.error || "Something went wrong");
+      }
+
       const aiResponse = {
         role: "ai" as const,
         content: data.reply,
@@ -43,6 +47,17 @@ export default function ChatBox({ setHistory, setOpen }: Props) {
       setMessages((prev) => [...prev, aiResponse]);
     } catch (err) {
       console.error(err);
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "ai",
+          content:
+            err instanceof Error
+              ? err.message
+              : "Something went wrong. Please try again.",
+        },
+      ]);
     } finally {
       setLoading(false);
       setInput("");
